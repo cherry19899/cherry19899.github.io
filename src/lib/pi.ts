@@ -154,10 +154,6 @@ export async function piAuthenticate(onRetry?: (attempt: number) => void): Promi
             accessToken: auth.accessToken,
             uid: auth.user?.uid,
             username: auth.user?.username,
-            // Pi gives the wallet address to the app here, on the phone — not
-            // to the server's /v2/me check. Forwarded so that, while payouts
-            // are made by hand, the admin already knows where to send money.
-            wallet_address: auth.user?.wallet_address,
           }),
         });
         // Response is the user object with token embedded
@@ -196,21 +192,18 @@ export function createPiPayment(
 }
 
 /**
- * The user's own Pi wallet address, asked from Pi on this device — so someone
- * owed a payout doesn't have to dig it out of Pi Wallet and type 56
- * characters. Returns '' when Pi doesn't answer (not in Pi Browser, scope
- * declined, slow network); the caller then simply leaves the field empty.
+ * The user's own Pi wallet address, so someone owed a payout doesn't have to
+ * dig it out of Pi Wallet and type 56 characters. Pi gives it only to the
+ * server (with the user's token, see workpro-api src/pi-wallet.js), so this
+ * signs in again — the server looks the address up and returns it with the
+ * user. Returns '' when there is none (not in Pi Browser, scope declined,
+ * no wallet, slow network); the caller then simply leaves the field empty.
  */
-export async function piWalletAddress(timeoutMs = 15000): Promise<string> {
+export async function piWalletAddress(): Promise<string> {
   if (!isPiBrowser()) return '';
-  ensurePiInit();
   try {
-    const auth: any = await Promise.race([
-      window.Pi!.authenticate(['username', 'payments', 'wallet_address'], (p: any) => reportIncompletePayment(p)),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs)),
-    ]);
-    scopeAuthed = true;   // same scopes as ensurePaymentsScope, this page load
-    const a = typeof auth?.user?.wallet_address === 'string' ? auth.user.wallet_address.trim().toUpperCase() : '';
+    const user = await piAuthenticate();
+    const a = String(user?.wallet_address || '').trim().toUpperCase();
     return /^G[A-Z2-7]{55}$/.test(a) ? a : '';
   } catch { return ''; }
 }

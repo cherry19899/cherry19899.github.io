@@ -39,11 +39,16 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!walletRequested) return;
     let alive = true;
-    piWalletAddress().then(addr => {
+    const fill = (addr: string) => {
       if (!alive || !addr || walletTyped.current) return;
       setWalletInput(addr);
       setWalletPrefilled(true);
-    });
+    };
+    // Pi's address is usually on file already (looked up at login); only ask
+    // Pi again when it isn't.
+    const known = String((user as any)?.wallet_address || '').toUpperCase();
+    if (/^G[A-Z2-7]{55}$/.test(known)) fill(known);
+    else piWalletAddress().then(fill);
     return () => { alive = false; };
   }, [walletRequested]);
 
