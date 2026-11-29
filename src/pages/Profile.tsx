@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Spinner from '../components/Spinner';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAppCtx } from '../App';
 import { toast } from '../components/Toast';
-import { isPiBrowser, createPiPayment } from '../lib/pi';
+import { isPiBrowser, createPiPayment, piWalletAddress } from '../lib/pi';
 import { adsSupported, showRewardedAd } from '../lib/ads';
 import { CONNECT_PACKAGES, APP_URL } from '../lib/constants';
 import { getSupportUrl, getSupportEmail } from '../lib/connects';
@@ -31,6 +31,21 @@ export default function ProfilePage() {
   const [payoutPending, setPayoutPending] = useState(false);
   const [walletInput, setWalletInput] = useState('');
   const [savingWallet, setSavingWallet] = useState(false);
+  // True while the field holds the address Pi itself gave us, so the card can
+  // say "this is your wallet, just tap" instead of asking for 56 characters.
+  const [walletPrefilled, setWalletPrefilled] = useState(false);
+  const walletTyped = useRef(false);   // never overwrite what the user typed
+  const walletRequested = !!(user as any)?.wallet_requested_at;
+  useEffect(() => {
+    if (!walletRequested) return;
+    let alive = true;
+    piWalletAddress().then(addr => {
+      if (!alive || !addr || walletTyped.current) return;
+      setWalletInput(addr);
+      setWalletPrefilled(true);
+    });
+    return () => { alive = false; };
+  }, [walletRequested]);
 
   // Only offer the ad if this Pi Browser actually has the ad network; older
   // builds don't, and a dead button is worse than no button.
@@ -344,7 +359,7 @@ export default function ProfilePage() {
           <p className="text-xs text-gray-600 dark:text-slate-300 mb-3">{tr.walletReqBody.replace('{amount}', String(balancePi))}</p>
           <input
             value={walletInput}
-            onChange={e => setWalletInput(e.target.value.replace(/\s+/g, '').toUpperCase())}
+            onChange={e => { walletTyped.current = true; setWalletPrefilled(false); setWalletInput(e.target.value.replace(/\s+/g, '').toUpperCase()); }}
             maxLength={56}
             autoCapitalize="characters"
             autoCorrect="off"
@@ -352,6 +367,9 @@ export default function ProfilePage() {
             className="w-full bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-2xl px-4 py-3 text-xs font-mono mb-3 text-gray-900 dark:text-white focus:outline-none focus:border-amber-400"
             placeholder="G…"
           />
+          {walletPrefilled && (
+            <p className="text-xs text-emerald-700 dark:text-emerald-400 -mt-2 mb-3">{tr.walletFound}</p>
+          )}
           <button
             onClick={async () => {
               const addr = walletInput.trim();

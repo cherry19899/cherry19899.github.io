@@ -520,6 +520,18 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* An admin is ready to pay this person by hand and needs their wallet.
+          There is no push in WorkPro, so this is where they'll notice it. */}
+      {(user as any)?.wallet_requested_at && (
+        <button
+          onClick={() => nav('/profile')}
+          className="mx-4 mb-2 w-[calc(100%-2rem)] text-left bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <span className="text-sm font-semibold text-gray-900 dark:text-white">💰 {tr.walletReqTitle}</span>
+          <span className="text-amber-600 dark:text-amber-400 text-lg leading-none">›</span>
+        </button>
+      )}
+
       {/* Filter bar */}
       <div className="sticky top-24 z-30 bg-white dark:bg-slate-900 px-4 pt-2 border-b border-gray-100 dark:border-slate-800">
         {/* Search with autocomplete */}
