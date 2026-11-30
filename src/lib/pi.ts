@@ -128,10 +128,12 @@ export async function piAuthenticate(onRetry?: (attempt: number) => void): Promi
     // with no way to understand why. This is the actual guard; the user-agent
     // check above is only a hint.
     let settled = false;
+    let timedOut = false;
     const done = (fn: (v: any) => void) => (v: any) => { if (!settled) { settled = true; clearTimeout(timer); fn(v); } };
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
+      timedOut = true;
       // Deliberately does not assert where the user is — see piSdkPresent above.
       // It names the likeliest cause and the action that fixes it.
       reject(new Error(
@@ -159,6 +161,12 @@ export async function piAuthenticate(onRetry?: (attempt: number) => void): Promi
         // Response is the user object with token embedded
         const { token, ...user } = data;
         saveAuth(token, user);
+        // Pi can answer after the deadline: on a first login Pi shows its
+        // consent dialog and the clock keeps running while the person reads
+        // it. The deadline has already shown "open in Pi Browser", but they
+        // ARE signed in now — start the app signed in instead of throwing a
+        // successful login away (seen on the new Testnet app, 2026-11-30).
+        if (timedOut) { window.location.reload(); return; }
         ok(user);
       } catch (e) { fail(e); }
     }).catch(fail);
