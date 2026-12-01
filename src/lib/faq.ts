@@ -2,6 +2,8 @@
 // not UI labels, and inlining them would bloat every language dictionary.
 // {fee} and {net} are substituted at render time with the live platform fee.
 
+import { PI_MODE } from './pi';
+
 export interface QA { q: string; a: string; }
 
 const en: QA[] = [
@@ -584,7 +586,70 @@ export const FAQ_BY_LANG: Record<string, QA[]> = {
   vi, id, th, tl, nl, sv, ro, bn,
 };
 
+
+// The Testnet build is a separate Pi app with its own wallet, where Pi does
+// allow app-to-user payments: payouts there are automatic and every π is a test
+// π. Two Mainnet answers above would be false on it — "payouts are sent by
+// hand" and "every payment is real Pi" — and Testnet is what hackathon judges
+// open. Indexes are the positions of those questions in every language.
+const PAID_Q = 4;
+const REAL_Q = 9;
+const TESTNET_ANSWERS: Record<string, { paid: string; real: string }> = {
+  en: { paid: "This is the Testnet version of Work Pro, and here payouts are automatic: when the client completes the job, the escrow amount minus the platform fee is sent straight to your Pi Testnet wallet. You do not need to do anything.",
+    real: "No. This is the Testnet version of Work Pro: every payment uses test π, which has no monetary value. The live Work Pro on Pi Mainnet uses real Pi." },
+  ru: { paid: "Это тестовая версия Work Pro (Testnet), и здесь выплаты автоматические: когда заказчик завершает задачу, сумма из эскроу за вычетом комиссии платформы сразу отправляется на ваш Pi-кошелёк в Testnet. Делать ничего не нужно.",
+    real: "Нет. Это тестовая версия Work Pro (Testnet): все платежи проходят в тестовых π, у которых нет денежной ценности. Рабочая версия Work Pro в Pi Mainnet использует настоящие Pi." },
+  uk: { paid: "Це тестова версія Work Pro (Testnet), і тут виплати автоматичні: коли замовник завершує завдання, сума з ескроу за вирахуванням комісії платформи одразу надходить на ваш Pi-гаманець у Testnet. Нічого робити не потрібно.",
+    real: "Ні. Це тестова версія Work Pro (Testnet): усі платежі проходять у тестових π, які не мають грошової цінності. Робоча версія Work Pro у Pi Mainnet використовує справжні Pi." },
+  de: { paid: "Dies ist die Testnet-Version von Work Pro, und hier erfolgen Auszahlungen automatisch: Sobald der Auftraggeber den Auftrag abschließt, wird der Treuhandbetrag abzüglich der Plattformgebühr direkt an deine Pi-Testnet-Wallet gesendet. Du musst nichts tun.",
+    real: "Nein. Dies ist die Testnet-Version von Work Pro: Alle Zahlungen laufen mit Test-π, die keinen Geldwert haben. Das echte Work Pro im Pi-Mainnet verwendet echte Pi." },
+  fr: { paid: "Ceci est la version Testnet de Work Pro, et ici les paiements sont automatiques : quand le client termine la mission, le montant du séquestre, moins les frais de la plateforme, est envoyé directement sur votre portefeuille Pi Testnet. Vous n’avez rien à faire.",
+    real: "Non. Ceci est la version Testnet de Work Pro : tous les paiements se font en π de test, sans valeur monétaire. Le vrai Work Pro sur le Mainnet de Pi utilise de vrais Pi." },
+  es: { paid: "Esta es la versión Testnet de Work Pro y aquí los pagos son automáticos: cuando el cliente completa el trabajo, el importe del depósito, menos la comisión de la plataforma, se envía directamente a tu monedero Pi de Testnet. No tienes que hacer nada.",
+    real: "No. Esta es la versión Testnet de Work Pro: todos los pagos usan π de prueba, que no tienen valor monetario. El Work Pro real en la Mainnet de Pi usa Pi reales." },
+  pt: { paid: "Esta é a versão Testnet do Work Pro e aqui os pagamentos são automáticos: quando o cliente conclui o trabalho, o valor em custódia, menos a taxa da plataforma, é enviado direto para a sua carteira Pi da Testnet. Você não precisa fazer nada.",
+    real: "Não. Esta é a versão Testnet do Work Pro: todos os pagamentos usam π de teste, que não têm valor monetário. O Work Pro real na Mainnet da Pi usa Pi reais." },
+  it: { paid: "Questa è la versione Testnet di Work Pro e qui i pagamenti sono automatici: quando il cliente completa il lavoro, l’importo in deposito, meno la commissione della piattaforma, viene inviato direttamente al tuo wallet Pi Testnet. Non devi fare nulla.",
+    real: "No. Questa è la versione Testnet di Work Pro: tutti i pagamenti usano π di prova, che non hanno valore monetario. Il vero Work Pro sulla Mainnet di Pi usa Pi reali." },
+  tr: { paid: "Bu, Work Pro’nun Testnet sürümüdür ve burada ödemeler otomatiktir: müşteri işi tamamladığında, emanetteki tutar platform ücreti düşülerek doğrudan Pi Testnet cüzdanınıza gönderilir. Hiçbir şey yapmanıza gerek yok.",
+    real: "Hayır. Bu, Work Pro’nun Testnet sürümüdür: tüm ödemeler parasal değeri olmayan test π’si ile yapılır. Pi Mainnet’teki gerçek Work Pro gerçek Pi kullanır." },
+  pl: { paid: "To jest wersja Testnet aplikacji Work Pro i tutaj wypłaty są automatyczne: gdy klient zakończy zlecenie, kwota z depozytu pomniejszona o prowizję platformy trafia od razu na Twój portfel Pi w sieci Testnet. Nie musisz nic robić.",
+    real: "Nie. To jest wersja Testnet aplikacji Work Pro: wszystkie płatności odbywają się w testowych π, które nie mają wartości pieniężnej. Prawdziwy Work Pro w sieci Pi Mainnet używa prawdziwych Pi." },
+  ar: { paid: "هذه نسخة Testnet من Work Pro، والدفعات هنا تلقائية: عندما يُكمل العميل المهمة، يُرسَل مبلغ الضمان بعد خصم عمولة المنصة مباشرةً إلى محفظة Pi الخاصة بك على شبكة Testnet. لا تحتاج إلى فعل أي شيء.",
+    real: "لا. هذه نسخة Testnet من Work Pro: كل المدفوعات تتم بعملة π تجريبية ليست لها قيمة مالية. أما Work Pro الفعلي على شبكة Pi الرئيسية (Mainnet) فيستخدم Pi حقيقية." },
+  hi: { paid: "यह Work Pro का Testnet संस्करण है, और यहाँ भुगतान अपने-आप होते हैं: जब क्लाइंट काम पूरा करता है, तो एस्क्रो की राशि प्लेटफ़ॉर्म शुल्क घटाकर सीधे आपके Pi Testnet वॉलेट में भेज दी जाती है। आपको कुछ नहीं करना है।",
+    real: "नहीं। यह Work Pro का Testnet संस्करण है: सभी भुगतान टेस्ट π में होते हैं, जिनका कोई मौद्रिक मूल्य नहीं है। Pi मेननेट पर असली Work Pro असली Pi का उपयोग करता है।" },
+  zh: { paid: "这是 Work Pro 的测试网（Testnet）版本，这里的付款是自动的：客户完成任务后，托管金额扣除平台费用后会直接发送到你的 Pi 测试网钱包。你无需任何操作。",
+    real: "不是。这是 Work Pro 的测试网（Testnet）版本：所有支付都使用没有货币价值的测试 π。Pi 主网上的正式版 Work Pro 使用真实的 Pi。" },
+  ja: { paid: "これは Work Pro のテストネット（Testnet）版で、支払いは自動です。クライアントが仕事を完了すると、エスクローの金額からプラットフォーム手数料を差し引いた額が、あなたの Pi テストネットウォレットに直接送金されます。何もする必要はありません。",
+    real: "いいえ。これは Work Pro のテストネット（Testnet）版で、すべての支払いには金銭的価値のないテスト用 π が使われます。Pi メインネット上の正式な Work Pro では本物の Pi が使われます。" },
+  ko: { paid: "이것은 Work Pro의 테스트넷(Testnet) 버전이며, 여기서는 지급이 자동으로 이루어집니다. 클라이언트가 작업을 완료하면 에스크로 금액에서 플랫폼 수수료를 뺀 금액이 Pi 테스트넷 지갑으로 바로 전송됩니다. 따로 하실 일은 없습니다.",
+    real: "아니요. 이것은 Work Pro의 테스트넷(Testnet) 버전으로, 모든 결제에 금전적 가치가 없는 테스트 π가 사용됩니다. Pi 메인넷의 정식 Work Pro는 실제 Pi를 사용합니다." },
+  vi: { paid: "Đây là phiên bản Testnet của Work Pro, và ở đây việc thanh toán là tự động: khi khách hàng hoàn tất công việc, số tiền ký quỹ trừ phí nền tảng sẽ được gửi thẳng vào ví Pi Testnet của bạn. Bạn không cần làm gì cả.",
+    real: "Không. Đây là phiên bản Testnet của Work Pro: mọi khoản thanh toán đều dùng π thử nghiệm, không có giá trị tiền tệ. Work Pro chính thức trên Mainnet của Pi dùng Pi thật." },
+  id: { paid: "Ini adalah versi Testnet dari Work Pro, dan di sini pembayaran berjalan otomatis: saat klien menyelesaikan pekerjaan, jumlah escrow dikurangi biaya platform langsung dikirim ke dompet Pi Testnet Anda. Anda tidak perlu melakukan apa pun.",
+    real: "Tidak. Ini adalah versi Testnet dari Work Pro: semua pembayaran memakai π uji coba yang tidak memiliki nilai uang. Work Pro yang sesungguhnya di Mainnet Pi memakai Pi asli." },
+  th: { paid: "นี่คือ Work Pro เวอร์ชัน Testnet และที่นี่การจ่ายเงินเป็นแบบอัตโนมัติ: เมื่อลูกค้าปิดงาน ยอดเงินในเอสโครว์หักค่าธรรมเนียมแพลตฟอร์มแล้วจะถูกส่งตรงเข้ากระเป๋า Pi Testnet ของคุณ คุณไม่ต้องทำอะไรเลย",
+    real: "ไม่ใช่ นี่คือ Work Pro เวอร์ชัน Testnet: การชำระเงินทั้งหมดใช้ π ทดสอบซึ่งไม่มีมูลค่าเป็นเงิน Work Pro ตัวจริงบนเมนเน็ตของ Pi ใช้ Pi จริง" },
+  tl: { paid: "Ito ang Testnet na bersyon ng Work Pro, at dito awtomatiko ang mga bayad: kapag tinapos ng kliyente ang trabaho, ang halaga sa escrow, bawas ang bayad sa platform, ay direktang ipinapadala sa iyong Pi Testnet wallet. Wala kang kailangang gawin.",
+    real: "Hindi. Ito ang Testnet na bersyon ng Work Pro: lahat ng bayad ay gumagamit ng test π na walang halagang pera. Ang totoong Work Pro sa Mainnet ng Pi ay gumagamit ng totoong Pi." },
+  nl: { paid: "Dit is de Testnet-versie van Work Pro, en hier gaan uitbetalingen automatisch: zodra de opdrachtgever de opdracht afrondt, wordt het escrowbedrag min de platformkosten direct naar je Pi Testnet-wallet gestuurd. Je hoeft niets te doen.",
+    real: "Nee. Dit is de Testnet-versie van Work Pro: alle betalingen gebruiken test-π, die geen geldwaarde hebben. De echte Work Pro op het Pi-mainnet gebruikt echte Pi." },
+  sv: { paid: "Det här är Testnet-versionen av Work Pro, och här sker utbetalningar automatiskt: när kunden slutför uppdraget skickas escrow-beloppet minus plattformsavgiften direkt till din Pi Testnet-plånbok. Du behöver inte göra något.",
+    real: "Nej. Det här är Testnet-versionen av Work Pro: alla betalningar görs med test-π som saknar penningvärde. Det riktiga Work Pro på Pis mainnet använder riktiga Pi." },
+  ro: { paid: "Aceasta este versiunea Testnet a Work Pro, iar aici plățile sunt automate: când clientul finalizează lucrarea, suma din escrow, minus comisionul platformei, este trimisă direct în portofelul tău Pi Testnet. Nu trebuie să faci nimic.",
+    real: "Nu. Aceasta este versiunea Testnet a Work Pro: toate plățile folosesc π de test, care nu au valoare bănească. Work Pro-ul real de pe Mainnet-ul Pi folosește Pi reali." },
+  bn: { paid: "এটি Work Pro-এর Testnet সংস্করণ, এবং এখানে পেমেন্ট স্বয়ংক্রিয়: ক্লায়েন্ট কাজ সম্পন্ন করলে এসক্রোর অর্থ থেকে প্ল্যাটফর্ম ফি বাদ দিয়ে সরাসরি আপনার Pi Testnet ওয়ালেটে পাঠানো হয়। আপনাকে কিছুই করতে হবে না।",
+    real: "না। এটি Work Pro-এর Testnet সংস্করণ: সব পেমেন্ট টেস্ট π-তে হয়, যার কোনো আর্থিক মূল্য নেই। Pi মেইননেটের আসল Work Pro আসল Pi ব্যবহার করে।" },
+};
+
+function testnetFaq(lang: string, list: QA[]): QA[] {
+  const t = TESTNET_ANSWERS[lang] || TESTNET_ANSWERS.en;
+  return list.map((qa, i) => (i === PAID_Q ? { ...qa, a: t.paid } : i === REAL_Q ? { ...qa, a: t.real } : qa));
+}
+
 /** FAQ for a language, falling back to English for anything not translated yet. */
 export function faqFor(lang: string): QA[] {
-  return FAQ_BY_LANG[lang] || FAQ_BY_LANG.en;
+  const list = FAQ_BY_LANG[lang] || FAQ_BY_LANG.en;
+  return PI_MODE === 'sandbox' ? testnetFaq(FAQ_BY_LANG[lang] ? lang : 'en', list) : list;
 }
