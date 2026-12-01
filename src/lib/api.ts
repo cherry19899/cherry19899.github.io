@@ -248,6 +248,7 @@ export const adminDeleteJob = (id: string | number) =>
   apiFetch(`/api/admin/jobs/${id}`, { method: 'DELETE' });
 export const adminResolveEscrow = (id: string | number, resolution: 'release_to_freelancer' | 'refund_to_client') =>
   apiFetch(`/api/admin/escrows/${id}/resolve`, { method: 'POST', body: JSON.stringify({ action: resolution }) });
+export const getDisputeChat = (id: string | number) => apiFetch(`/api/admin/escrows/${id}/chat`);
 export const adminGrantConnects = (userId: string, amount: number) =>
   apiFetch(`/api/admin/users/${userId}/grant-connects`, { method: 'POST', body: JSON.stringify({ amount }) });
 export const adminBlockUser = (uid: string, block: boolean) =>

@@ -330,7 +330,11 @@ export default function ChatRoomPage() {
 
 // Renders a chat message: plain text, or a tappable attachment for
 // "📎 filename|/api/chat/attachments/:id" bodies (fetched with auth → blob URL).
-function MessageBody({ content, mine }: { content: string; mine: boolean }) {
+export function MessageBody({ content, mine, pathFor }: {
+  content: string; mine: boolean;
+  // The administrator reads a disputed chat through other addresses.
+  pathFor?: (path: string) => string;
+}) {
   const tr = t();
   const [busy, setBusy] = useState(false);
   const [imgUrl, setImgUrl] = useState<string | null>(null);
@@ -338,7 +342,8 @@ function MessageBody({ content, mine }: { content: string; mine: boolean }) {
   const isAtt = content.startsWith('📎 ') && content.includes('|/api/chat/attachments/');
   const sep = isAtt ? content.indexOf('|') : -1;
   const name = isAtt ? content.slice(2, sep).trim() : '';
-  const path = isAtt ? content.slice(sep + 1) : '';
+  const rawPath = isAtt ? content.slice(sep + 1) : '';
+  const path = isAtt && pathFor ? pathFor(rawPath) : rawPath;
   const isImage = isAtt && /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(name);
 
   // Auto-load images inline (attachment endpoint needs auth → blob URL).
@@ -366,6 +371,11 @@ function MessageBody({ content, mine }: { content: string; mine: boolean }) {
   const open = async () => {
     setBusy(true);
     try {
+      if (pathFor) {
+        // Pi Browser ignores blob: tabs; a real link downloads the file.
+        window.location.href = await getAttachmentDownloadUrl(path);
+        return;
+      }
       const url = await fetchAttachmentBlobUrl(path);
       window.open(url, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), 60_000);

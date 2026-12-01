@@ -470,6 +470,9 @@ export default function EscrowPage() {
 
                     {/* Actions */}
                     {e.status === 'disputed' && (
+                      <p className="w-full text-xs text-amber-600 dark:text-amber-400">👁 {tr.disputeChatNotice}</p>
+                    )}
+                    {e.status === 'disputed' && (
                       <button
                         onClick={() => doWithdrawDispute(e.id)}
                         disabled={acting === e.id}
@@ -540,7 +543,8 @@ export default function EscrowPage() {
           <div className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-t-3xl p-6 pb-10" onClick={e => e.stopPropagation()}>
             <div className="w-10 h-1 bg-gray-200 dark:bg-slate-600 rounded-full mx-auto mb-5" />
             <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{tr.raiseDispute}</h2>
-            <p className="text-sm text-gray-400 dark:text-slate-500 mb-4">{tr.adminWillReview}</p>
+            <p className="text-sm text-gray-400 dark:text-slate-500 mb-2">{tr.adminWillReview}</p>
+            <p className="text-xs text-amber-600 dark:text-amber-400 mb-4">👁 {tr.disputeChatNotice}</p>
             <textarea
               value={disputeText}
               onChange={e => setDisputeText(e.target.value)}

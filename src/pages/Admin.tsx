@@ -5,8 +5,9 @@ import { createPortal } from 'react-dom';
 import {
   getAdminStats, getAdminUsers, getAdminJobs, getAdminEscrows, getAdminEarnings, startChat,
   adminDeleteJob, adminResolveEscrow, adminBlockUser, adminGrantConnects, apiFetch,
-  getAdminAnalytics, getAdminRealtime,
+  getAdminAnalytics, getAdminRealtime, getDisputeChat,
 } from '../lib/api';
+import { MessageBody } from './ChatRoom';
 import { useAppCtx } from '../App';
 import { toast } from '../components/Toast';
 import { applyCostDivisor, postJobCost, getSupportUrl, getSupportEmail, setConnectsEconomy, setSupportUrl, setSupportEmail, SUPPORT_URL_RE, EMAIL_RE } from '../lib/connects';
@@ -93,6 +94,78 @@ function SettingRow({ settingKey, label, initial, min, max, step, hint, text, pa
       <p className="text-xs text-gray-400 break-all">
         {tr.current}: {saved === '' ? '—' : saved}{hint ? ` · ${hint}` : ''}
       </p>
+    </div>
+  );
+}
+
+/**
+ * What the administrator needs before ruling: who complained, the parties'
+ * conversation about the job (read only), and a way to ask each of them.
+ */
+function DisputeTools({ escrow }: { escrow: any }) {
+  const tr = t();
+  const nav = useNavigate();
+  const [messages, setMessages] = useState<any[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const names: Record<string, string> = {
+    client: `${tr.st_client} @${escrow.client_name || escrow.client_username || '?'}`,
+    freelancer: `${tr.st_freelancer} @${escrow.freelancer_name || escrow.freelancer_username || '?'}`,
+  };
+
+  const view = async () => {
+    setLoading(true);
+    try { setMessages((await getDisputeChat(escrow.id)).messages || []); }
+    catch (err: any) { toast(err.message, 'error'); }
+    finally { setLoading(false); }
+  };
+  const write = async (userId: string) => {
+    try {
+      const r = await startChat({ other_user_id: userId });
+      const roomId = r?.id || r?.conversation?.id;
+      if (roomId) nav(`/chat/${roomId}`);
+    } catch (err: any) { toast(err.message, 'error'); }
+  };
+  const pathFor = (path: string) =>
+    path.replace('/api/chat/attachments/', `/api/admin/escrows/${escrow.id}/attachments/`);
+
+  return (
+    <div className="space-y-2">
+      {escrow.disputed_by_side && (
+        <p className="text-xs text-gray-500 dark:text-slate-400">{tr.disputeOpenedBy}: {names[escrow.disputed_by_side]}</p>
+      )}
+      <button onClick={view} disabled={loading} className="w-full py-2 rounded-xl bg-blue-50 text-blue-600 text-xs font-semibold disabled:opacity-60">
+        {loading ? '…' : `👁 ${tr.viewChat}`}
+      </button>
+      <div className="flex gap-2">
+        <button onClick={() => write(escrow.client_id)} className="flex-1 py-2 px-1 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-semibold">
+          💬 {tr.writeMsg}: {tr.st_client}
+        </button>
+        <button onClick={() => write(escrow.freelancer_id)} className="flex-1 py-2 px-1 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-semibold">
+          💬 {tr.writeMsg}: {tr.st_freelancer}
+        </button>
+      </div>
+      {messages && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40" onClick={() => setMessages(null)}>
+          <div className="w-full max-w-lg max-h-[85vh] flex flex-col bg-white dark:bg-slate-800 rounded-t-3xl p-4 pb-[calc(1rem+var(--wp-bottom-inset))]" onClick={ev => ev.stopPropagation()}>
+            <div className="flex justify-between items-center gap-2 mb-3">
+              <h2 className="text-sm font-bold text-gray-900 dark:text-white">{escrow.job_title || `Escrow #${escrow.id}`}</h2>
+              <button onClick={() => setMessages(null)} className="min-h-10 px-3 rounded-full bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-200 text-xs font-semibold">✕ {tr.close}</button>
+            </div>
+            <div className="overflow-y-auto space-y-2">
+              {messages.length === 0 && <p className="text-center text-gray-400 py-8 text-sm">{tr.noMessages}</p>}
+              {messages.map(m => (
+                <div key={m.id} className={`rounded-2xl px-3 py-2 text-sm break-words ${m.side === 'client' ? 'bg-gray-100 dark:bg-slate-700 mr-8' : 'bg-emerald-50 dark:bg-emerald-900/30 ml-8'}`}>
+                  <p className="text-[10px] text-gray-400 mb-0.5">{names[m.side]} · {new Date(m.created_at).toLocaleString()}</p>
+                  <div className="text-gray-900 dark:text-white whitespace-pre-wrap">
+                    <MessageBody content={m.message || ''} mine={false} pathFor={pathFor} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
@@ -489,6 +562,7 @@ export default function AdminPage() {
                       <p className="text-xs text-amber-700 dark:text-amber-400">⚠️ {tr.disputeReason}: {e.dispute_reason}</p>
                     </div>
                   )}
+                  {e.status === 'disputed' && <DisputeTools escrow={e} />}
                   {(e.status === 'funded' || e.status === 'disputed') && (
                     <div className="flex gap-2">
                       <button
