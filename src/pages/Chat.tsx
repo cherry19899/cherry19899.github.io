@@ -57,7 +57,8 @@ export default function ChatPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {rooms.map(room => {
+          {/* Unread conversations first; the rest keep the server's order (sort is stable). */}
+          {[...rooms].sort((a, b) => Number((b.unread_count ?? 0) > 0) - Number((a.unread_count ?? 0) > 0)).map(room => {
             const unread = (room.unread_count ?? 0) > 0;
             return (
             <button
