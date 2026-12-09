@@ -20,7 +20,8 @@ export default function FAQPage() {
   const net = +(10 * (1 - feePercent / 100)).toFixed(2);
   const items = faqFor(currentLang()).map(item => ({
     q: item.q,
-    a: item.a.replace('{fee}', String(feePercent)).replace('{net}', String(net)),
+    // The fee floats between 2% and 20%; the worked example below uses the live value.
+    a: item.a.replace('{fee}', '2–20').replace('{net}', String(net)),
   }));
 
   return (
