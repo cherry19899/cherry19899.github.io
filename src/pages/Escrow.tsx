@@ -43,7 +43,7 @@ const STATUS_ICON: Record<string, string> = {
 function MilestoneTimeline({
   escrow, isClient, isFreelancer, onRefresh,
 }: {
-  escrow: Escrow; isClient: boolean; isFreelancer: boolean; onRefresh: () => void;
+  escrow: Escrow; isClient: boolean; isFreelancer: boolean; onRefresh: (allDone?: boolean) => void;
 }) {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,7 +114,12 @@ function MilestoneTimeline({
       await approveMilestone(escrow.id, m.id);
       toast(tr.approveRelease + ' ✓ 🎉', 'success');
       loadMilestones();
-      onRefresh();
+      // Approving the last open milestone finishes the job — tell the parent so it
+      // can offer the review, exactly like "Release all" does. Without this the
+      // rating prompt never appeared on the milestone path.
+      const allDone = milestones.every(x => x.id === m.id ||
+        x.status === 'approved' || x.status === 'released' || x.status === 'auto_released');
+      onRefresh(allDone);
     } catch (e: any) { toast(e.message, 'error'); }
     finally { setActing(null); }
   };
@@ -464,7 +469,10 @@ export default function EscrowPage() {
                         escrow={e}
                         isClient={isClient}
                         isFreelancer={isFreelancer}
-                        onRefresh={load}
+                        onRefresh={(allDone) => {
+                          load();
+                          if (allDone && isClient && !isFreelancer) setRatingTarget({ escrow: e });
+                        }}
                       />
                     )}
 
