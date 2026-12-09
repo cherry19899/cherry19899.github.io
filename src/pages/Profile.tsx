@@ -265,12 +265,12 @@ export default function ProfilePage() {
     {
       icon: ShieldIcon, bg: 'bg-gray-100', ic: 'text-gray-600',
       label: tr.terms, right: <Chevron />,
-      onClick: () => window.open('/terms-of-service.html', '_blank'),
+      onClick: () => window.location.assign('/terms-of-service.html'),
     },
     {
       icon: ShieldIcon, bg: 'bg-gray-100', ic: 'text-gray-600',
       label: tr.privacy, right: <Chevron />,
-      onClick: () => window.open('/privacy-policy.html', '_blank'),
+      onClick: () => window.location.assign('/privacy-policy.html'),
     },
     {
       icon: TrashIcon, bg: 'bg-orange-100', ic: 'text-orange-600',

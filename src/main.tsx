@@ -54,6 +54,10 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Pi Browser restores the page from its back/forward cache after the legal pages,
+// with every tap dead until a manual refresh. A restored page is reloaded instead.
+window.addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) window.location.reload(); });
+
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HashRouter>

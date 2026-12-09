@@ -38,11 +38,11 @@ export default function TermsAcceptanceModal() {
         <p className="text-sm text-gray-600 dark:text-slate-300 mb-4">
           {parts.map((part, i) =>
             part === '{terms}' ? (
-              <a key={i} href="/terms-of-service.html" target="_blank" rel="noopener noreferrer" className="text-emerald-500 hover:underline">
+              <a key={i} href="/terms-of-service.html" className="text-emerald-500 hover:underline">
                 {tr.terms}
               </a>
             ) : part === '{privacy}' ? (
-              <a key={i} href="/privacy-policy.html" target="_blank" rel="noopener noreferrer" className="text-emerald-500 hover:underline">
+              <a key={i} href="/privacy-policy.html" className="text-emerald-500 hover:underline">
                 {tr.privacy}
               </a>
             ) : (
